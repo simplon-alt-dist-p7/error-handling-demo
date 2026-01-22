@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import articleRoutes from './routes/article.routes';
+import { errorHandler } from './middleware/errorHandler';
 
 dotenv.config();
 
@@ -19,7 +20,8 @@ app.get('/', (req, res) => {
 
 app.use('/api/articles', articleRoutes);
 
-// ❌ PROBLÈME : Pas de error handler centralisé !
+// ✅ Error handler EN DERNIER (après toutes les routes)
+app.use(errorHandler);
 
 app.listen(PORT, () => {
   console.log(`🚀 Serveur démarré sur http://localhost:${PORT}`);
