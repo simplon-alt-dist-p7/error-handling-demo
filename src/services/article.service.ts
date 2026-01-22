@@ -1,4 +1,5 @@
 import type { Article, CreateArticleDTO, UpdateArticleDTO } from '../types/article.types';
+import { NotFoundError, ValidationError, ConflictError } from '../errors';
 
 // Fausse base de données en mémoire
 let articles: Article[] = [
@@ -15,18 +16,16 @@ export class ArticleService {
   }
 
   // Récupérer un article par ID
-  async getArticleById(id: number): Promise<Article | null> {
-    // ❌ PROBLÈME : Pas de validation, pas d'erreur claire
+  async getArticleById(id: number): Promise<Article> {
+    // ✅ Validation avec erreur claire
     if (!id || id < 1) {
-      console.error('ID invalide');
-      return null;
+      throw new ValidationError('ID invalide');
     }
 
     const article = articles.find(a => a.id === id);
 
     if (!article) {
-      console.error(`Article ${id} non trouvé`);
-      return null;
+      throw new NotFoundError(`Article avec l'ID ${id} introuvable`);
     }
 
     return article;
@@ -34,69 +33,60 @@ export class ArticleService {
 
   // Créer un article
   async createArticle(data: CreateArticleDTO): Promise<Article> {
-    // ❌ PROBLÈME : Validation minimale
-    if (!data.title) {
-      console.error('Titre manquant');
-      throw new Error('Le titre est obligatoire');
+    // ✅ Validation avec erreurs claires
+    if (!data.title || data.title.trim().length === 0) {
+      throw new ValidationError('Le titre est obligatoire');
     }
 
-    if (!data.content) {
-      console.error('Contenu manquant');
-      throw new Error('Le contenu est obligatoire');
+    if (!data.content || data.content.trim().length === 0) {
+      throw new ValidationError('Le contenu est obligatoire');
     }
 
     // Vérifier doublon
     const existing = articles.find(a => a.title.toLowerCase() === data.title.toLowerCase());
     if (existing) {
-      console.error(`Article "${data.title}" existe déjà`);
-      throw new Error('Un article avec ce titre existe déjà');
+      throw new ConflictError(`Un article avec le titre "${data.title}" existe déjà`);
     }
 
     const newArticle: Article = {
       id: nextId++,
-      title: data.title,
-      content: data.content,
+      title: data.title.trim(),
+      content: data.content.trim(),
       createdAt: new Date(),
     };
 
     articles.push(newArticle);
-    console.log(`Article créé : ${newArticle.id}`);
+    console.log(`✅ Article créé : ${newArticle.id}`);
     return newArticle;
   }
 
   // Mettre à jour un article
-  async updateArticle(id: number, data: UpdateArticleDTO): Promise<Article | null> {
+  async updateArticle(id: number, data: UpdateArticleDTO): Promise<Article> {
+    // ✅ Réutilise getArticleById qui throw déjà NotFoundError si besoin
     const article = await this.getArticleById(id);
 
-    if (!article) {
-      console.error(`Article ${id} non trouvé pour mise à jour`);
-      return null;
-    }
-
     if (data.title) {
-      article.title = data.title;
+      article.title = data.title.trim();
     }
 
     if (data.content) {
-      article.content = data.content;
+      article.content = data.content.trim();
     }
 
-    console.log(`Article ${id} mis à jour`);
+    console.log(`✅ Article ${id} mis à jour`);
     return article;
   }
 
   // Supprimer un article
-  async deleteArticle(id: number): Promise<boolean> {
+  async deleteArticle(id: number): Promise<void> {
     const index = articles.findIndex(a => a.id === id);
 
     if (index === -1) {
-      console.error(`Article ${id} non trouvé pour suppression`);
-      return false;
+      throw new NotFoundError(`Article avec l'ID ${id} introuvable`);
     }
 
     articles.splice(index, 1);
-    console.log(`Article ${id} supprimé`);
-    return true;
+    console.log(`✅ Article ${id} supprimé`);
   }
 }
 

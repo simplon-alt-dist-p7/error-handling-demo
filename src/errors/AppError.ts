@@ -1,0 +1,16 @@
+/**
+ * Classe de base pour toutes les erreurs applicatives
+ */
+export class AppError extends Error {
+  public readonly statusCode: number;
+  public readonly isOperational: boolean;
+
+  constructor(statusCode: number, message: string, isOperational = true) {
+    super(message);
+    this.statusCode = statusCode;
+    this.isOperational = isOperational;
+
+    // Capture la stack trace proprement
+    Error.captureStackTrace(this, this.constructor);
+  }
+}
