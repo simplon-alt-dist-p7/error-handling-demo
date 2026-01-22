@@ -1,5 +1,6 @@
 import type { Request, Response, NextFunction } from 'express';
 import { AppError } from '../errors';
+import { logger } from '../config/logger';
 
 /**
  * Middleware centralisé de gestion d'erreurs
@@ -13,6 +14,14 @@ export const errorHandler = (
 ) => {
   // Si c'est une AppError (erreur gérée)
   if (err instanceof AppError) {
+    logger.error({
+      type: 'AppError',
+      statusCode: err.statusCode,
+      message: err.message,
+      url: req.url,
+      method: req.method
+    });
+
     return res.status(err.statusCode).json({
       status: 'error',
       statusCode: err.statusCode,
@@ -25,7 +34,13 @@ export const errorHandler = (
   }
 
   // Si c'est une erreur inconnue (bug)
-  console.error('💥 ERREUR NON GÉRÉE:', err);
+  logger.error({
+    type: 'UnhandledError',
+    message: err.message,
+    stack: err.stack,
+    url: req.url,
+    method: req.method
+  });
 
   return res.status(500).json({
     status: 'error',

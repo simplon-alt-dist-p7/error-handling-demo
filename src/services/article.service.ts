@@ -1,5 +1,6 @@
 import type { Article, CreateArticleDTO, UpdateArticleDTO } from '../types/article.types';
 import { NotFoundError, ValidationError, ConflictError } from '../errors';
+import { logger } from '../config/logger';
 
 // Fausse base de données en mémoire
 let articles: Article[] = [
@@ -56,7 +57,7 @@ export class ArticleService {
     };
 
     articles.push(newArticle);
-    console.log(`✅ Article créé : ${newArticle.id}`);
+    logger.info(`Article créé : ID ${newArticle.id}`);
     return newArticle;
   }
 
@@ -73,7 +74,7 @@ export class ArticleService {
       article.content = data.content.trim();
     }
 
-    console.log(`✅ Article ${id} mis à jour`);
+    logger.info(`Article ${id} mis à jour`);
     return article;
   }
 
@@ -86,7 +87,7 @@ export class ArticleService {
     }
 
     articles.splice(index, 1);
-    console.log(`✅ Article ${id} supprimé`);
+    logger.info(`Article ${id} supprimé`);
   }
 }
 
